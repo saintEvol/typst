@@ -1976,6 +1976,7 @@ c3bfde70cde3b18beb3e196851a59df2 transform-tex-logo
 2671a166349eb12f149dc9137cce9bdd trim-weak-space-line-beginning
 33d9157e5339c16e16c03623208327d0 trim-weak-space-line-end
 0fa0413a6ab8ae913f8759a942988291 underline-background
+5d8edf5ad9c6cd106474de215776c44b underline-evade-transforms
 0f89d471dca94ea6cf02eb636e67ff20 underline-overline-strike
 9564bd3b7f590d1e0276e99887ec2c8e underline-stroke-folding
 b184d3b3fc3460c305df822809e2b4ae while-loop-basic

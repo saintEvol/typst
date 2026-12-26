@@ -18,6 +18,17 @@
 // Both over- and underline.
 #overline(underline[Running amongst the wolves.])
 
+--- underline-evade-transforms paged ---
+#underline(stroke: red)[
+  good
+  #box(baseline: 0.5em)[good]
+  #box(move(dy: 0.5em)[good])
+  #box(rotate(-30deg)[good])
+  #box(scale(200%, reflow: true)[good])
+  #box(scale(x: -100%, reflow: true)[good])
+  #box(skew(ax: 30deg, ay: 30deg, reflow: true)[good])
+]
+
 --- strike-with paged ---
 #let redact = strike.with(stroke: 10pt, extent: 0.05em)
 #let highlight-custom = strike.with(stroke: 10pt + rgb("abcdef88"), extent: 0.05em)
