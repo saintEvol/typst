@@ -137,8 +137,8 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
     }
 
     /// Whether there is nothing left to do for the columns that are being laid
-    /// out. Insertions that are queued by a band are handled further below in
-    /// the page.
+    /// out. Insertions that are queued by a band, like footnotes and floats for
+    /// the bottom of a column, are handled further below in the page.
     pub fn done(&self) -> bool {
         if self.bands.active { self.work.flow_done() } else { self.work.done() }
     }
@@ -190,11 +190,11 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         let bottom = above + gap + frame.height();
         let below = (regions.size.y - bottom - placed.clearance).max(Abs::zero());
 
-        // If the content, the element, and their footnotes don't fit together,
-        // leave the element to the next page.
-        let notes = self.queued_footnote_height(&frame)?;
+        // If the content, the element, and what belongs at the bottom of the
+        // columns don't fit together, leave the element to the next page.
+        let queued = self.queued_height(&frame, regions)?;
         let Some(columns) =
-            columns.filter(|_| regions.size.y.fits(bottom) && below.fits(notes))
+            columns.filter(|_| regions.size.y.fits(bottom) && below.fits(queued))
         else {
             *self.work = start;
             self.defer(placed, frame, regions, FixedAlignment::Start);
@@ -207,7 +207,7 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
             matches!(child, Child::Line(_) | Child::Single(_) | Child::Multi(_))
         });
 
-        if continues && below < min && notes.is_zero() {
+        if continues && below < min && queued.is_zero() {
             // Move the element to the bottom, so that the content can fill the
             // page above it.
             *self.work = start;
@@ -311,9 +311,9 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         find_in_frame(frame).into_iter().map(|(_, note)| note).collect()
     }
 
-    /// The height needed to display all queued footnotes and those in the
-    /// `frame` in a single column.
-    fn queued_footnote_height(&mut self, frame: &Frame) -> SourceResult<Abs> {
+    /// The height needed to display all queued floats and footnotes and the
+    /// footnotes in the `frame` in a single column.
+    fn queued_height(&mut self, frame: &Frame, regions: Regions) -> SourceResult<Abs> {
         let spill = self.work.footnote_spill.as_ref();
         let mut height = spill
             .and_then(|spill| spill.as_slice().first())
@@ -321,6 +321,16 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
 
         let mut notes: Vec<_> = self.work.footnotes.iter().cloned().collect();
         notes.extend(self.footnotes_in(frame));
+
+        let mut floats = Abs::zero();
+        let base = Size::new(self.config.columns.width, regions.base().y);
+        for placed in &self.work.floats {
+            if placed.scope == PlacementScope::Column {
+                let frame = placed.layout(self.engine, base)?;
+                floats += frame.height() + placed.clearance;
+                notes.extend(self.footnotes_in(&frame));
+            }
+        }
 
         let size = Size::new(self.config.columns.width, Abs::inf());
         for note in notes {
@@ -338,7 +348,7 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
             height += self.config.footnote.clearance + separator.height();
         }
 
-        Ok(height)
+        Ok(floats + height)
     }
 }
 

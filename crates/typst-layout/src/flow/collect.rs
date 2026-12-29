@@ -686,6 +686,13 @@ impl PlacedChild<'_> {
             && self.align_y == Smart::Custom(Some(FixedAlignment::Center))
     }
 
+    /// Whether the element was explicitly placed at the bottom of a column.
+    pub fn at_column_bottom(&self) -> bool {
+        self.float
+            && self.scope == PlacementScope::Column
+            && self.align_y == Smart::Custom(Some(FixedAlignment::End))
+    }
+
     /// The height that columns above or below a spanning element should at
     /// least have. One line is lower than this, two lines are higher.
     pub fn min_band_height(&self) -> Abs {

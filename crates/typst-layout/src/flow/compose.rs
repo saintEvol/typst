@@ -491,8 +491,13 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
 
         // If there is already a queued float, queue this one as well. We
         // don't want to disrupt the order. A spanning element that was left to
-        // the next page stays queued in all columns of this one.
-        if !self.work.floats.is_empty() || self.bands.deferred(loc) {
+        // the next page stays queued in all columns of this one. A float for
+        // the bottom of a column stays queued until the last columns in the
+        // page.
+        if !self.work.floats.is_empty()
+            || self.bands.deferred(loc)
+            || (self.bands.active() && placed.at_column_bottom())
+        {
             self.work.floats.push(placed);
             return Ok(());
         }

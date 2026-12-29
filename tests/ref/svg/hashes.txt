@@ -1598,6 +1598,8 @@ d3a9d66640c3c4ffcb205b171f6affa5 place-float-span
 2d6a39faf91cd90e4e48518e3e12d0f6 place-float-span-align
 b963c8877073bcded763945b51c93f82 place-float-span-at-end
 d073afde713147098998a62f456f851b place-float-span-balanced
+5695c8ca95f89c3c6263623ab80abafa place-float-span-column-bottom
+a1c5cff13e8baf37f24a33b9abae1baa place-float-span-column-bottom-end
 b2c5b5745528ded03593bb1928933cd4 place-float-span-container
 8936d17e02f350b7938937aeb3e81499 place-float-span-footnotes
 dca47fb99268b401f41a79368209e0ec place-float-span-footnotes-fit-not

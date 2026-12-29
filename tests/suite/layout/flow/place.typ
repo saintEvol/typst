@@ -468,6 +468,40 @@ A #footnote[#lines(3)]
 )
 #lines(8, "A")
 
+--- place-float-span-column-bottom paged ---
+// Test that an element at the bottom of a column stays at the bottom of the
+// page.
+#set page(height: 160pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#place(bottom, float: true, clearance: 4pt, rect(width: 100%, fill: forest)[Note #footnote[N]])
+#lines(6)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua),
+)
+#lines(8, "A")
+
+--- place-float-span-column-bottom-end paged ---
+// Test that a spanning element doesn't move below an element at the bottom of
+// a column when there is no space left for text.
+#set page(height: 130pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#place(bottom, float: true, clearance: 4pt, rect(width: 100%, height: 20pt, fill: forest))
+#lines(8)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: 25pt, fill: aqua),
+)
+#lines(8, "A")
+
 --- place-float-span-title paged ---
 // Test spanning elements in combination with other parent-scoped floats.
 #set page(height: 160pt, width: 180pt, columns: 2)
