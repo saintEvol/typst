@@ -247,6 +247,18 @@ C
 #place(auto, scope: "parent", rect[I])
 #lines(10, "1")
 
+--- place-float-twocolumn-footnotes paged ---
+// Test that footnotes in parent-scoped floats aren't lost.
+#set page(height: 140pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#set place(scope: "parent", float: true, clearance: 6pt)
+
+#place(top + center)[*Title* #footnote[A]]
+#lines(3)
+B #footnote[B]
+#place(auto, rect(width: 100%, fill: aqua)[C #footnote[C]])
+#lines(3, "A")
+
 --- place-float-threecolumn paged ---
 #set page(height: 100pt, columns: 3)
 #set place(float: true, clearance: 10pt)

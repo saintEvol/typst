@@ -1600,6 +1600,7 @@ cf6eb818108a64bc63cbb7dacd2b760f place-float-twocolumn
 a3b09bb3f260d95f0df34e8277c2a437 place-float-twocolumn-align-auto
 b01fe6380db4136cfeea5c88cd9e15ae place-float-twocolumn-fits
 a9058b9bc37b0a02d8f0a31ff4dc0f04 place-float-twocolumn-fits-not
+cd6f6dce8a3bb5a91a0522626d969d96 place-float-twocolumn-footnotes
 11530cfd427af9ccaab03515c03474a8 place-float-twocolumn-queued
 c2659a5127b46df2e80730386baf90f5 place-flush
 3003fcd1f7433ba4bba180ca51750249 place-flush-figure

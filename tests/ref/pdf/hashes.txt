@@ -1608,6 +1608,7 @@ dc7d803c3bfcf0a00f02be471c1b0b70 place-float-threecolumn-block-backlog
 5d92497d8152103da2805d2522ff1e53 place-float-twocolumn-align-auto
 c839a40a57446a52228b1d8e8606a378 place-float-twocolumn-fits
 ecb33c01b31934cfd1312ac2e0a12d6b place-float-twocolumn-fits-not
+36d678ba82806d50c5d00cbd76a24465 place-float-twocolumn-footnotes
 31317be2168d9bf1b54465de82064be6 place-float-twocolumn-queued
 f68053efc6e036e2365b44b98a7a9952 place-flush
 9a30b637cb4b396d4daf9d713519b575 place-flush-figure

@@ -472,7 +472,7 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         // If the float is already processed, skip it.
         let loc = placed.location();
         if self.skipped(loc) {
-            return Ok(());
+            return self.page_float_footnotes(loc, regions);
         }
 
         // If there is already a queued float, queue this one as well. We
@@ -542,6 +542,23 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
 
         // Trigger relayout.
         Err(FloatStop::Relayout(placed.scope))
+    }
+
+    /// Lays out the footnotes in an already processed page-level float.
+    ///
+    /// Placing such a float triggers a relayout of the whole page, which
+    /// discards the footnotes in its columns. While the ones in the flow are
+    /// then simply encountered again, the ones in the float need to be brought
+    /// back explicitly.
+    fn page_float_footnotes<M: Copy>(
+        &mut self,
+        loc: Location,
+        regions: &Regions,
+    ) -> Result<(), FloatStop<M>> {
+        if let Some(frame) = self.page_insertions.float(loc).cloned() {
+            self.footnotes(regions, &frame, Abs::zero(), false, Migration::<M>(None))?;
+        }
+        Ok(())
     }
 
     /// Lays out footnotes in the `frame` if this is the root flow and there are
@@ -884,6 +901,15 @@ impl<'a, 'b> Insertions<'a, 'b> {
             self.bottom_size += amount;
             self.bottom_floats.push(pair);
         }
+    }
+
+    /// The frame of an already added float.
+    fn float(&self, loc: Location) -> Option<&Frame> {
+        self.top_floats
+            .iter()
+            .chain(&self.bottom_floats)
+            .find(|(placed, _)| placed.location() == loc)
+            .map(|(_, frame)| frame)
     }
 
     /// Add a footnote to the bottom area.
