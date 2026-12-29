@@ -78,7 +78,12 @@ pub struct PlaceElem {
     /// - If `float` is `{false}`, then this can be any alignment other than
     ///   `{auto}`.
     /// - If `float` is `{true}`, then this must be `{auto}`, `{top}`, or
-    ///   `{bottom}`.
+    ///   `{bottom}`. With the @place.scope[`{"parent"}` scope], it can also be
+    ///   `{horizon}`. In this case, the element spans the columns close to its
+    ///   position in the flow: The content before it is distributed evenly
+    ///   across the columns above it and the content after it continues in
+    ///   columns below it. If it doesn't fit into the page, it moves to the top
+    ///   of the next page.
     ///
     /// When `float` is `{false}` and no vertical alignment is specified, the
     /// content is placed at the current position on the vertical axis.

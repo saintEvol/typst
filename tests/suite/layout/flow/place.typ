@@ -312,6 +312,263 @@ B #footnote[B]
 #cd
 #t(top, 12)
 
+--- place-float-span paged ---
+// Test elements that span the columns at their position in the flow.
+#set page(height: 160pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#let span(body, ..args) = place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: 20pt, fill: aqua, body),
+  ..args,
+)
+
+#lines(7)
+#span[1]
+#lines(8)
+
+--- place-float-span-multiple paged ---
+// Test multiple spanning elements in one page. The last one doesn't fit into
+// the first page and thus moves to the top of the second one, while the columns
+// continue to fill the first page.
+#set page(height: 160pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#let span(body, height: 20pt) = place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: height, fill: aqua, body),
+)
+
+#lines(4)
+#span[1]
+#lines(4, "A")
+#span[2]
+#lines(2, "1")
+#span(height: 40pt)[3]
+#lines(12, "A")
+
+--- place-float-span-queued paged ---
+// Test that multiple elements that don't fit into a page stay in order.
+#set page(height: 90pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#let float(where, height, body) = place(
+  where,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: height, fill: aqua, body),
+)
+
+#lines(4)
+#float(horizon, 50pt)[1]
+#float(horizon, 10pt)[2]
+#float(auto, 10pt)[3]
+#lines(10, "A")
+
+--- place-float-span-short-above paged ---
+// Test that a spanning element doesn't leave a single line above it.
+#set page(height: 90pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(2)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua),
+)
+#lines(4, "A")
+
+--- place-float-span-short-below paged ---
+// Test that a spanning element moves to the bottom if there isn't enough space
+// for further columns below it.
+#set page(height: 100pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(6)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: 20pt, fill: aqua),
+)
+#lines(6, "A")
+
+--- place-float-span-at-end paged ---
+// Test that the columns before a spanning element at the very end are balanced.
+#set page(height: 100pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(6)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: 20pt, fill: aqua),
+)
+
+--- place-float-span-sticky paged ---
+// Test that headings stay with the text instead of being stranded above a
+// spanning element.
+#set page(height: 140pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(5)
+= Heading
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua),
+)
+#lines(5, "A")
+
+--- place-float-span-footnotes paged ---
+// Test that footnotes above and in spanning elements end up at the bottom of
+// the page.
+#set page(height: 180pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(3)
+A #footnote[A]
+#lines(3)
+B #footnote[B]
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua)[C #footnote[C]],
+)
+#lines(2, "A")
+D #footnote[D]
+
+--- place-float-span-footnotes-fit-not paged ---
+// Test that a spanning element doesn't separate footnotes from their markers.
+#set page(height: 120pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#lines(3)
+A #footnote[#lines(3)]
+#lines(3)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, height: 25pt, fill: aqua),
+)
+#lines(8, "A")
+
+--- place-float-span-title paged ---
+// Test spanning elements in combination with other parent-scoped floats.
+#set page(height: 160pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#set place(scope: "parent", float: true, clearance: 6pt)
+
+#place(top + center)[*Title*]
+#lines(6)
+#place(horizon, rect(width: 100%, fill: aqua))
+#lines(4, "A")
+#place(bottom + center, rect(width: 50%, fill: forest))
+#lines(3, "1")
+
+--- place-float-span-align paged ---
+// Test horizontal alignment and offsets.
+#set page(height: 140pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#set place(scope: "parent", float: true, clearance: 6pt)
+
+#lines(4)
+#place(horizon + center, rect(width: 50%, fill: aqua))
+#lines(4, "A")
+#place(horizon + right, dx: -10pt, rect(width: 50%, fill: aqua))
+#lines(4, "1")
+
+--- place-float-span-single-column paged ---
+// Test that this also works without any columns.
+#set page(height: 90pt)
+#set place(scope: "parent", float: true, clearance: 6pt)
+
+#lines(2)
+#place(horizon, rect(fill: aqua))
+#lines(2, "A")
+#place(horizon, rect(height: 40pt, fill: aqua))
+#lines(2, "1")
+
+--- place-float-span-container paged ---
+// Test spanning elements in a container.
+#set page(width: 180pt, height: auto)
+#set place(scope: "parent", float: true, clearance: 6pt)
+
+#rect(columns(2, gutter: 10pt)[
+  #lines(5)
+  #place(horizon, rect(width: 100%, fill: aqua))
+  #lines(4, "A")
+])
+
+#rect(height: 60pt, columns(2, gutter: 10pt)[
+  #lines(4)
+  #place(horizon, rect(width: 100%, height: 30pt, fill: aqua))
+  #lines(2, "A")
+])
+
+--- place-float-span-balanced paged ---
+// Test a spanning element if the page's columns are balanced, too.
+#set page(height: 160pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt, balanced: true)
+
+#lines(5)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua),
+)
+#lines(6, "A")
+
+--- place-float-span-line-numbers paged ---
+// Test that line numbers are only reset once per page.
+#set page(height: 140pt, width: 180pt, columns: 2, margin: (x: 25pt))
+#set columns(gutter: 10pt)
+#set par.line(numbering: "1", numbering-scope: "page")
+
+#lines(5)
+#place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua),
+)
+#lines(3, "A")
+
+--- place-float-span-introspection paged ---
+// Test that elements are counted in the right order.
+#set page(height: 140pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#set place(scope: "parent", float: true, clearance: 6pt)
+#let c = counter("c")
+#let next = c.step() + context c.display()
+
+#place(horizon, rect(width: 100%, fill: aqua, next))
+#next \ #next \ #next \ #next
+#place(horizon, rect(width: 100%, fill: aqua, next))
+#next \ #next \ #next \ #next
+
+--- place-float-span-column-scope paged ---
+// Error: 2-53 vertical floating placement must be `auto`, `top`, or `bottom`
+#place(horizon, scope: "column", float: true)[Hello]
+
 --- place-float-missing paged ---
 // Error: 2-20 automatic positioning is only available for floating placement
 // Hint: 2-20 you can enable floating placement with `place(float: true, ..)`

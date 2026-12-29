@@ -1,3 +1,5 @@
+mod band;
+
 use std::convert::Infallible;
 use std::num::NonZeroUsize;
 
@@ -20,6 +22,7 @@ use typst_library::model::{
 use typst_syntax::Span;
 use typst_utils::{NonZeroExt, Numeric};
 
+use self::band::Bands;
 use super::distribute::distribute;
 use super::{Config, FlowMode, LineNumberConfig, PlacedChild, Work};
 
@@ -162,6 +165,7 @@ pub fn compose(
         page_insertions: Insertions::default(),
         column_insertions: Insertions::default(),
         column_balancing_height: None,
+        bands: Bands::default(),
         work,
         footnote_spill: None,
         footnote_queue: vec![],
@@ -186,6 +190,7 @@ pub struct Composer<'a, 'b, 'x, 'y> {
     page_insertions: Insertions<'a, 'b>,
     column_insertions: Insertions<'a, 'b>,
     column_balancing_height: Option<Abs>,
+    bands: Bands<'a, 'b>,
     // These are here because they have to survive relayout (we could lose the
     // footnotes otherwise). For floats, we revisit them anyway, so it's okay to
     // use `work.floats` directly. This is not super clean; probably there's a
@@ -200,23 +205,31 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         // This loop can restart region layout when requested to do so by a
         // `RelayoutStop::Relayout(ParentScope)`. This happens when there is a
         // parent-scoped float or when balancing columns.
-        let checkpoint = self.work.clone();
+        let mut checkpoint = self.work.clone();
         let output = loop {
             // Shrink the available space by the space used by page
-            // insertions.
+            // insertions and finished bands.
             let mut pod = regions;
-            pod.size.y -= self.page_insertions.height();
+            pod.size.y -= self.page_insertions.height() + self.bands.height;
 
-            match self.page_contents(locator.relayout(), pod) {
+            match self.page_contents(self.bands.locator(&locator), pod) {
                 Ok(frame) => break frame,
                 Err(RelayoutStop::Relayout(ParentScope)) => {
                     *self.work = checkpoint.clone();
+
+                    // The relayout was requested by an element that spans the
+                    // columns.
+                    if let Some(placed) = self.bands.reached.take() {
+                        self.band(placed, &locator, pod)?;
+                        checkpoint = self.work.clone();
+                    }
                 }
                 Err(RelayoutStop::Error(err)) => return Err(err),
             }
         };
         drop(checkpoint);
 
+        let output = self.bands.finalize(output);
         Ok(self.page_insertions.finalize(self.work, self.config, output, None))
     }
 
@@ -320,7 +333,7 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         }
 
         // Column balancing with re-layout
-        if self.config.columns.balanced && self.work.done() {
+        if (self.config.columns.balanced || self.bands.active()) && self.done() {
             let height = total_used_height / self.config.columns.count as f64;
             if self.column_balancing_height.is_none_or(|h| h < height) {
                 self.column_balancing_height = Some(height);
@@ -412,6 +425,7 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
                 line_config,
                 locator,
                 self.column,
+                self.column == 0 && self.bands.is_empty(),
                 &mut output,
             )?;
         }
@@ -476,8 +490,9 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         }
 
         // If there is already a queued float, queue this one as well. We
-        // don't want to disrupt the order.
-        if !self.work.floats.is_empty() {
+        // don't want to disrupt the order. A spanning element that was left to
+        // the next page stays queued in all columns of this one.
+        if !self.work.floats.is_empty() || self.bands.deferred(loc) {
             self.work.floats.push(placed);
             return Ok(());
         }
@@ -529,6 +544,9 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
             let ratio = (used + half) / base.y;
             if ratio <= 0.5 { FixedAlignment::Start } else { FixedAlignment::End }
         });
+
+        // A spanning element that didn't fit into the previous page.
+        let align_y = if placed.spanning() { FixedAlignment::Start } else { align_y };
 
         // Select the insertion area where we'll put this float.
         let area = match placed.scope {
@@ -651,6 +669,13 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
         // Ignore reference footnotes and already processed ones.
         let loc = elem.location().unwrap();
         if elem.is_ref() || self.skipped(loc) {
+            return Ok(());
+        }
+
+        // Footnotes of the columns above a spanning element belong to the bottom
+        // of the page, below the columns that end it.
+        if self.bands.active() {
+            self.footnote_queue.push(elem);
             return Ok(());
         }
 
@@ -1032,12 +1057,13 @@ fn layout_line_numbers(
     line_config: &LineNumberConfig,
     locator: Locator,
     column: usize,
+    first: bool,
     output: &mut Frame,
 ) -> SourceResult<()> {
     let mut locator = locator.split();
 
     // Reset page-scoped line numbers if currently at the first column.
-    if column == 0 && line_config.scope == LineNumberingScope::Page {
+    if first && line_config.scope == LineNumberingScope::Page {
         let reset = layout_line_number_reset(engine, config, &mut locator)?;
         output.push_frame(Point::zero(), reset);
     }

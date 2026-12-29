@@ -66,7 +66,7 @@ pub fn distribute(
     };
     let init = distributor.snapshot();
     let forced = match distributor.run() {
-        Ok(()) => distributor.composer.work.done(),
+        Ok(()) => distributor.composer.done(),
         Err(Stop::Finish(finish)) => matches!(finish, Finish::Forced),
         Err(Stop::Relayout(scope)) => return Err(RelayoutStop::Relayout(scope)),
         Err(Stop::Error(error)) => return Err(RelayoutStop::Error(error)),
@@ -533,6 +533,11 @@ impl<'a, 'b> Distributor<'a, 'b, '_, '_, '_> {
     /// Processes an absolutely or floatingly placed child.
     fn placed(&mut self, placed: &'b PlacedChild<'a>) -> Result<(), Stop> {
         if placed.float {
+            if placed.spanning() {
+                self.composer.span(placed, &self.regions)?;
+                return Ok(());
+            }
+
             // If the element is floatingly placed, let the composer handle it.
             // It might require relayout because the area available for
             // distribution shrinks. We make the spacing occupied by weak

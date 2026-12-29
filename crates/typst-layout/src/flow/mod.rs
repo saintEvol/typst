@@ -359,6 +359,12 @@ impl<'a, 'b> Work<'a, 'b> {
             && self.footnotes.is_empty()
     }
 
+    /// Whether the in-flow content is done, even if insertions are still
+    /// queued.
+    fn flow_done(&self) -> bool {
+        self.children.is_empty() && self.spill.is_none()
+    }
+
     /// Add skipped floats and footnotes from the insertion areas to the skip
     /// set.
     fn extend_skips(&mut self, skips: &[Location]) {

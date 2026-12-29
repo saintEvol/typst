@@ -301,6 +301,9 @@ impl<'a> Collector<'a, '_, '_> {
         let float = elem.float.get(styles);
 
         match (float, align_y) {
+            // Spans the columns at its position in the flow.
+            (true, Smart::Custom(Some(FixedAlignment::Center)))
+                if scope == PlacementScope::Parent => {}
             (true, Smart::Custom(None | Some(FixedAlignment::Center))) => bail!(
                 elem.span(),
                 "vertical floating placement must be `auto`, `top`, or `bottom`"
@@ -673,6 +676,20 @@ impl PlacedChild<'_> {
     /// The element's location.
     pub fn location(&self) -> Location {
         self.elem.location().unwrap()
+    }
+
+    /// Whether the element spans the columns at its position in the flow
+    /// instead of moving to the top or bottom of the page.
+    pub fn spanning(&self) -> bool {
+        self.float
+            && self.scope == PlacementScope::Parent
+            && self.align_y == Smart::Custom(Some(FixedAlignment::Center))
+    }
+
+    /// The height that columns above or below a spanning element should at
+    /// least have. One line is lower than this, two lines are higher.
+    pub fn min_band_height(&self) -> Abs {
+        self.styles.resolve(TextElem::size) + self.styles.resolve(ParElem::leading)
     }
 }
 
