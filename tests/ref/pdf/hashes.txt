@@ -1595,6 +1595,7 @@ ceb8b62930098fae55a50051f5c6cf06 place-float-clearance-empty
 aa6db88bda1ff572007289ac057ecded place-float-column-align-auto
 899d3bc60c91036459b789c25e8655cb place-float-column-balanced-high
 cb92d00a55dbbf08ec95d7fe3117384e place-float-column-queued
+af9f00f45905dbe190541f9e093048ee place-float-column-second-fit-not
 3179abf97d79a95bb907b1ff9b65d17c place-float-counter
 64299c47ef8e497190b255c73659f9c8 place-float-delta
 caa87602339d8e12aaa9f9f632994feb place-float-flow-around

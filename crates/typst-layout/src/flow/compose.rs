@@ -161,6 +161,7 @@ pub fn compose(
         engine,
         config,
         page_base: regions.base(),
+        page_height: regions.size.y,
         page_breakable: regions.may_break(),
         column: 0,
         page_insertions: Insertions::default(),
@@ -188,6 +189,7 @@ pub struct Composer<'a, 'b, 'x, 'y> {
     pub config: &'x Config<'x>,
     column: usize,
     page_base: Size,
+    page_height: Abs,
     page_breakable: bool,
     page_insertions: Insertions<'a, 'b>,
     column_insertions: Insertions<'a, 'b>,
@@ -527,7 +529,18 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
 
         // We only require clearance if there is other content.
         let clearance = if clearance { placed.clearance } else { Abs::zero() };
-        let need = frame.height() + clearance;
+        let mut need = frame.height() + clearance;
+
+        // From the second column onwards, the base height lacks the space used
+        // by page insertions. As a frame is never higher than its base, we have
+        // to measure again to find out whether one that fills it really fits.
+        if placed.scope == PlacementScope::Column
+            && base.y < self.page_height
+            && frame.height().fits(base.y)
+        {
+            let full = Size::new(base.x, self.page_height);
+            need = placed.layout(self.engine, full)?.height() + clearance;
+        }
 
         // If the float doesn't fit, queue it for the next region.
         if !remaining.fits(need) && regions.may_progress() {

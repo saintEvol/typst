@@ -522,6 +522,16 @@ A #footnote[#lines(3)]
 #span[2]
 #lines(4, "A")
 
+--- place-float-column-second-fit-not paged ---
+// Test that a float that is too high for the second column goes to the next
+// page instead of overlapping the element at the top.
+#set page(height: 100pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+
+#place(top, scope: "parent", float: true, rect(width: 100%, height: 45pt))
+#place(bottom, float: true, rect(width: 100%, height: 40pt, fill: aqua))
+A
+
 --- place-float-column-balanced-high paged ---
 // Test that a float that is higher than the balanced columns doesn't overlap
 // the text or leave the page.
