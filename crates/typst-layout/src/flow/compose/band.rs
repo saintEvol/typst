@@ -125,9 +125,14 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
             return self.page_float_footnotes(loc, regions);
         }
 
-        // If there is already a queued float, queue this one as well. We don't
-        // want to disrupt the order.
-        if !self.work.floats.is_empty() || self.bands.deferred(loc) {
+        // If there is already a queued float, leave this one to the next page.
+        // We don't want to disrupt the order.
+        let queued = !self.work.floats.is_empty();
+        if queued && self.page_breakable && !self.bands.deferred(loc) {
+            self.bands.deferred.push(loc);
+        }
+
+        if queued || self.bands.deferred(loc) {
             self.work.floats.push(placed);
             return Ok(());
         }

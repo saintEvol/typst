@@ -161,6 +161,7 @@ pub fn compose(
         engine,
         config,
         page_base: regions.base(),
+        page_breakable: regions.may_break(),
         column: 0,
         page_insertions: Insertions::default(),
         column_insertions: Insertions::default(),
@@ -187,6 +188,7 @@ pub struct Composer<'a, 'b, 'x, 'y> {
     pub config: &'x Config<'x>,
     column: usize,
     page_base: Size,
+    page_breakable: bool,
     page_insertions: Insertions<'a, 'b>,
     column_insertions: Insertions<'a, 'b>,
     column_balancing_height: Option<Abs>,
@@ -409,13 +411,11 @@ impl<'a, 'b> Composer<'a, 'b, '_, '_> {
             self.work.footnote_spill = Some(spill);
         }
 
+        // The contents of the column may be higher than the balanced height.
+        let column_height = self.column_balancing_height.map(|h| h.max(used_height));
         let insertions = std::mem::take(&mut self.column_insertions);
-        let mut output = insertions.finalize(
-            self.work,
-            self.config,
-            inner,
-            self.column_balancing_height,
-        );
+        let mut output =
+            insertions.finalize(self.work, self.config, inner, column_height);
 
         // Lay out per-column line numbers.
         if let Some(line_config) = &self.config.line_numbers {

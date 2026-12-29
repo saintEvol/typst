@@ -1585,6 +1585,7 @@ fcf39cacf4cbc391f5384173d337657f par-trailing-whitespace
 fb28b193793511956b20e72945d165a5 place-float-block-backlog
 bc1a05151c5475657e446e690dd4cee7 place-float-clearance-empty
 cea79d0cccb62af36b50dd3e06927f60 place-float-column-align-auto
+dc78da2b8a8e9e7ef78a01a128b69671 place-float-column-balanced-high
 b19cdd086723791950e835c932ed55f8 place-float-column-queued
 72b5bc5e8c1d58ac0b11e574e60d9b3a place-float-counter
 873b35781a1c9134b1e14292bb381455 place-float-delta
@@ -1600,6 +1601,7 @@ b963c8877073bcded763945b51c93f82 place-float-span-at-end
 d073afde713147098998a62f456f851b place-float-span-balanced
 5695c8ca95f89c3c6263623ab80abafa place-float-span-column-bottom
 a1c5cff13e8baf37f24a33b9abae1baa place-float-span-column-bottom-end
+1cf02751b7c077862fd3efc2b30fa379 place-float-span-column-bottom-queued
 b2c5b5745528ded03593bb1928933cd4 place-float-span-container
 8936d17e02f350b7938937aeb3e81499 place-float-span-footnotes
 dca47fb99268b401f41a79368209e0ec place-float-span-footnotes-fit-not

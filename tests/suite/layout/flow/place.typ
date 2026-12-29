@@ -502,6 +502,35 @@ A #footnote[#lines(3)]
 )
 #lines(8, "A")
 
+--- place-float-span-column-bottom-queued paged ---
+// Test that a spanning element doesn't overtake another one when there are
+// queued floats between them.
+#set page(height: 130pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt)
+#let span(body) = place(
+  horizon,
+  scope: "parent",
+  float: true,
+  clearance: 6pt,
+  rect(width: 100%, fill: aqua, body),
+)
+
+#lines(4)
+#span[1]
+#place(bottom, float: true, clearance: 4pt, rect(width: 100%, height: 25pt, fill: forest))
+#place(bottom, float: true, clearance: 4pt, rect(width: 100%, height: 25pt, fill: forest))
+#span[2]
+#lines(4, "A")
+
+--- place-float-column-balanced-high paged ---
+// Test that a float that is higher than the balanced columns doesn't overlap
+// the text or leave the page.
+#set page(height: 120pt, width: 180pt, columns: 2)
+#set columns(gutter: 10pt, balanced: true)
+
+#place(bottom, float: true, clearance: 4pt, rect(width: 100%, height: 50pt, fill: aqua))
+#lines(3)
+
 --- place-float-span-title paged ---
 // Test spanning elements in combination with other parent-scoped floats.
 #set page(height: 160pt, width: 180pt, columns: 2)
