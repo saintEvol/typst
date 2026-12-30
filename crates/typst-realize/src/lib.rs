@@ -18,8 +18,9 @@ use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::engine::Engine;
 use typst_library::foundations::{
     Chainable, Content, Context, ContextElem, Element, NativeElement, NativeShowRule,
-    Packed, Recipe, RecipeIndex, Selector, SequenceElem, ShowSet, Style, StyleChain,
-    StyledElem, Styles, SymbolElem, Synthesize, Target, TargetElem, Transformation,
+    Packed, Property, Recipe, RecipeIndex, Selector, SequenceElem, ShowSet, Style,
+    StyleChain, StyledElem, Styles, SymbolElem, Synthesize, Target, TargetElem,
+    Transformation,
 };
 use typst_library::introspection::{LocationKey, SplitLocator, Tag, TagElem, TagFlags};
 use typst_library::layout::{
@@ -1469,12 +1470,23 @@ fn visit_regex_match<'a>(
                 TextElem::packed(text).spanned(content.span())
             };
 
+            // If the match is a slice of one text element, the rule's output
+            // is visited with the slice's offset into that element, so that
+            // the matched text still points at the right place in the source.
+            // Text the rule adds on its own is shifted by the same amount,
+            // which only makes jumps from it less precise.
+            let sliced = match_range.end <= elem_range.end && content.is::<TextElem>();
+            let start = match_range.start - elem_range.start;
+
             // Apply the show rule and visit the show rule's output element.
             let context = Context::new(None, Some(styles));
             let output = recipe.apply(s.engine, context.track(), matched_text)?;
             let revocation = Style::Revocation(id).into();
             let outer = s.arenas.bump.alloc(styles);
-            let chained = outer.chain(s.arenas.styles.alloc(revocation));
+            let mut chained = outer.chain(s.arenas.styles.alloc(revocation));
+            if sliced {
+                chained = with_span_offset(s, chained, start);
+            }
             visit(s, s.store(output), chained)?;
         }
 
@@ -1482,6 +1494,11 @@ fn visit_regex_match<'a>(
             // This element's text finishes after the end of the match, visit
             // that final part.
             let start = match_range.end - elem_range.start;
+            let styles = if content.is::<TextElem>() {
+                with_span_offset(s, styles, start)
+            } else {
+                styles
+            };
             visit(s, s.store(slice_textual(content, start..)), styles)?;
         }
     }
@@ -1490,13 +1507,35 @@ fn visit_regex_match<'a>(
     Ok(())
 }
 
+/// Extends the styles of a slice cut out of a text element so that its glyphs
+/// still point at the right place in the source. `start` is how many bytes of
+/// the element's text precede the slice.
+///
+/// The offset goes onto the style chain the slice is visited with rather than
+/// onto the slice itself: a styled element would hide the `.text` field from a
+/// show rule function, but the chain is not visible to the user.
+fn with_span_offset<'a>(
+    s: &State<'a, '_, '_, '_>,
+    styles: StyleChain<'a>,
+    start: usize,
+) -> StyleChain<'a> {
+    if start == 0 {
+        return styles;
+    }
+    let before = styles.get(TextElem::span_offset);
+    let offset = Style::from(Property::new(TextElem::span_offset, before + start));
+    let outer = s.arenas.bump.alloc(styles);
+    outer.chain(s.arenas.styles.alloc(offset.into()))
+}
+
 /// Takes a text or symbol element and returns an appropriate sliced output
 /// element.
 fn slice_textual(elem: &Content, range: impl SliceIndex<str, Output = str>) -> Content {
     if let Some(elem) = elem.to_packed::<TextElem>() {
-        // Unfortunately, we can't apply a `TextElem::span_offset` for more
-        // precise tracking here because it creates a user-visible styled
-        // element, nesting the text element, and obscuring the `.text` field.
+        // We can't apply a `TextElem::span_offset` to the element here because
+        // it creates a user-visible styled element, nesting the text element,
+        // and obscuring the `.text` field. The caller puts the offset onto
+        // the style chain instead, see `with_span_offset`.
         let mut elem = elem.clone();
         elem.text = elem.text[range].into();
         elem.pack()

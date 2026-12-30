@@ -119,3 +119,16 @@ abc字\
 时间#footnote[有空白]
 
 时间#sub[123]#super[时间]B
+
+--- text-cjk-punct-compression-off paged ---
+// With compression turned off, every punctuation mark keeps its full width:
+// next to another mark, at the line edges and in justified lines.
+#set page(width: 100pt + 10pt, margin: (x: 5pt))
+#set text(lang: "zh", font: "Noto Serif CJK SC")
+#set par(justify: true)
+
+他说：“好的。”（没有异议），于是大家都同意了，会议结束。
+
+#set text(cjk-punct-compression: false)
+
+他说：“好的。”（没有异议），于是大家都同意了，会议结束。

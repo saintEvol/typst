@@ -377,6 +377,27 @@ pub struct TextElem {
     #[ghost]
     pub cjk_latin_spacing: Smart<Option<Never>>,
 
+    /// Whether CJK punctuation marks may be narrowed.
+    ///
+    /// By default, full-width punctuation marks are compressed where Chinese
+    /// and Japanese layout conventions allow it: next to another punctuation
+    /// mark, at the start or end of a line, and to make a justified line fit.
+    /// Some house styles instead keep every punctuation mark at its full
+    /// width, so that each line holds the same number of characters. Setting
+    /// this to `{false}` disables all three kinds of compression.
+    ///
+    /// ```example
+    /// #set par(justify: true)
+    /// #set text(lang: "zh")
+    /// 他说：“好的。”（没有异议）
+    ///
+    /// #set text(cjk-punct-compression: false)
+    /// 他说：“好的。”（没有异议）
+    /// ```
+    #[default(true)]
+    #[ghost]
+    pub cjk_punct_compression: bool,
+
     /// An amount to shift the text baseline by.
     ///
     /// ```example
@@ -983,6 +1004,8 @@ pub struct FontFamily {
     name: EcoString,
     // A regex that defines the Unicode codepoints supported by the font.
     covers: Option<Covers>,
+    // A weight to use for this family instead of the text's weight.
+    weight: Option<FontWeight>,
 }
 
 impl FontFamily {
@@ -993,7 +1016,28 @@ impl FontFamily {
 
     /// Create a font family by name and optional Unicode coverage.
     pub fn with_coverage(string: &str, covers: Option<Covers>) -> Self {
-        Self { name: string.to_lowercase().into(), covers }
+        Self {
+            name: string.to_lowercase().into(),
+            covers,
+            weight: None,
+        }
+    }
+
+    /// Use this weight for the family, whatever the weight of the text is.
+    ///
+    /// This is how a "composite font" pairs, say, a medium-weight CJK face
+    /// with a bold Latin face.
+    pub fn with_weight(mut self, weight: Option<FontWeight>) -> Self {
+        self.weight = weight;
+        self
+    }
+
+    /// The variant to select this family in, given the variant of the text.
+    pub fn variant(&self, base: FontVariant) -> FontVariant {
+        match self.weight {
+            Some(weight) => FontVariant { weight, ..base },
+            None => base,
+        }
     }
 
     /// The lowercased family name.
@@ -1009,20 +1053,26 @@ impl FontFamily {
 
 cast! {
     FontFamily,
-    self => match self.covers {
-        Some(covers) => dict![
-            "name" => self.name,
-            "covers" => covers
-        ].into_value(),
-        None => self.name.into_value()
+    self => if self.covers.is_none() && self.weight.is_none() {
+        self.name.into_value()
+    } else {
+        let mut dict = dict!["name" => self.name];
+        if let Some(covers) = self.covers {
+            dict.insert("covers".into(), covers.into_value());
+        }
+        if let Some(weight) = self.weight {
+            dict.insert("weight".into(), weight.into_value());
+        }
+        dict.into_value()
     },
     string: EcoString => Self::new(&string),
     mut v: Dict => {
         let ret = Self::with_coverage(
             &v.take("name")?.cast::<EcoString>()?,
             v.take("covers").ok().map(|v| v.cast()).transpose()?
-        );
-        v.finish(&["name", "covers"])?;
+        )
+        .with_weight(v.take("weight").ok().map(|v| v.cast()).transpose()?);
+        v.finish(&["name", "covers", "weight"])?;
         ret
     },
 }

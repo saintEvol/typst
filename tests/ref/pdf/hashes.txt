@@ -902,7 +902,7 @@ e9bd4096d08179988a6eea70cf31c389 issue-7541-justify-with-zero-width-space
 b2349049b2c00ba552b3f6f2fe0b8507 issue-792-newline-space-discarding
 92ea85351092afa68e71bb56a268ef8d issue-7991-show-text-symbol-grapheme-sliced
 45832ea44fd70ca28481a6928aa179c7 issue-80-emoji-linebreak
-de35ec0ec22d8a6cfc20b0536f31d607 issue-8058-show-text-grapheme-sliced
+bfbe356ec1e497189e645d8d403ffcce issue-8058-show-text-grapheme-sliced
 f23b0d1ce7d9ebd15646edb7c828a98f issue-8130-overhang-in-show-rule
 c6fcd1174e987c3e9ab671e77347c873 issue-8261-string-as-ellipsis
 cd6d3c6ca8fb3719dfe184f8f01d0754 issue-8261-string-as-empty
@@ -1749,7 +1749,7 @@ bbe4622c0a2f93145711e665a254242e shorthand-minus
 b93a06f1807d48da784e30ab625f8445 show-function-set-on-it
 abb976e77df535750dedf11e30a9e3ee show-in-show
 0a67f09eb4e4329a7286701461bc1b33 show-multiple-rules
-48d4192e5418ab527cd3bdafb5595db0 show-nested-scopes
+8e7d7dacb5e80a408c33cc3130eadbc3 show-nested-scopes
 02a6337639bb8183780a25d6e89f2f5d show-recursive-identity
 74ea31310ea5ad5977d13f1766afeba4 show-recursive-multiple
 b09c2c83a52b4d326fd803dc9cd6bfdc show-rule-in-function
@@ -1798,12 +1798,12 @@ e199dffaafab9f2bf1287db584da37b1 show-text-list
 cdc37b5642e7870dde970ef5fd7f9ad5 show-text-outer-space
 6fe867305f08096c235f0889ed6776ea show-text-path-resolving
 7a4f1d034f5ee052cb31b9953a91c58d show-text-regex
-993997bc18236e937748ccebb29d2e20 show-text-regex-case-insensitive
+86ab247c337a49bea010b5b8f7ca5358 show-text-regex-case-insensitive
 70757525658e6f788ed30bdd56fc2e4e show-text-regex-character-class
 65733e0ba2bce49558a285ad8bed6dd2 show-text-regex-word-boundary
 ab3f0a2bc6d3024a2cbd4c258ed9ff65 show-text-smartquote
 295eab2e14b60110770ed67695cfca6a show-text-space-collapsing
-4c9946e1cd3a8a877c9b056fca4c2040 show-text-style-boundary
+301db3af15c960c5f27d1b7f27971231 show-text-style-boundary
 ed8d6d6e4c02891038f248b53e11fc0d show-text-styled-space
 51faf0889a922f64f1ef9c16147fdb10 show-text-where-text-is-space
 a7b69aed03ed3401d1a0ed0ff6c54b67 show-text-within-par
@@ -1952,6 +1952,7 @@ a1264fffb308e4fcd22dcce027de946f terms-rtl
 db17bcd4173b908b84ff173f65ccfb69 text-call-body
 675ad22dec6d5d30493a09c817ecf152 text-chinese-basic
 e794b6143c7cb76a65dcff8cbcf5b34a text-cjk-latin-spacing
+2d64397f400ac3f5d0016c5ddf834f72 text-cjk-punct-compression-off
 1ae46b46b06855b032a798eff2241601 text-colr-svg-glyphs-different-size
 1735f6223b3c88cf1c4a833a5695bfea text-copy-paste-ligatures
 329e615fbdc51b4d29b4934262786f37 text-edge
@@ -1961,6 +1962,7 @@ f9da7e7185cb28f0cf2a0db4f800981c text-font-covers-chinese
 1744f88e62814a2a236e9a5788b5c7f6 text-font-covers-numbers
 72516cd87ec283c42384fd5b9fbdcce5 text-font-covers-repeat
 65a895d453715bfc86cd601410575e64 text-font-covers-riffle
+65f2279fe3212c9f8d6c3c31ac23c7a3 text-font-family-weight
 9a71644aecc17261c9c863ddaebc7811 text-font-just-a-space
 f69ecea11575ca09acc8dcef4d343376 text-font-properties
 f374a33a50f119e83fafdfa705a96c89 text-font-variable-and-static

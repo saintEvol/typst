@@ -789,17 +789,14 @@ mod tests {
 
     #[test]
     fn test_text_show_rule_jump() {
-        // Test that a jump from a word affected by a text show rule at least
-        // goes roughly to the right spot. It will not be quite precise because
-        // the text elements are sliced up and text show rules can't currently
-        // apply span offsets (the `styled` element would make the `.text` field
-        // not immediately accessible).
+        // Test that a jump from a word affected by a text show rule goes to
+        // the right spot. The text elements are sliced up, and each slice
+        // records where in the original text it starts.
         test_click(
             r#"#show "word": underline; This is \ my word."#,
-            //                                    |  ^ clicking here
-            //                                    ^ jumping here
+            //                                       ^ clicking and jumping here
             point(33.0, 27.0),
-            cursor(36),
+            cursor(39),
         );
     }
 }

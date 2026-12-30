@@ -344,3 +344,19 @@ Hello _world_ *with* #text(weight: 550)[_Source Serif._]
 // Hint: 23-34 found 5 characters
 // Hint: 23-34 occurred in tag at index 0 (`"grade"`)
 #set text(variations: (grade: 10))
+
+--- text-font-family-weight paged ---
+// A family in the font list can have a weight of its own, like a composite
+// font that pairs a regular CJK face with a bold Latin face.
+#set text(font: (
+  (name: "Libertinus Serif", covers: "latin-in-cjk", weight: "bold"),
+  "Noto Serif CJK SC",
+))
+中文 Latin 123 中文
+
+// The text weight still applies to the families without their own.
+#set text(font: (
+  (name: "Libertinus Serif", covers: "latin-in-cjk", weight: "regular"),
+  "Noto Serif CJK SC",
+))
+*中文 Latin 123 中文*

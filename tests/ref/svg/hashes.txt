@@ -1741,7 +1741,7 @@ c34b2d2026af7423bfae85f14ba17703 show-bare-content-block
 ea022abb81b6f73d2f3b8b6ddfe75263 show-function-set-on-it
 c013ee58efc186a27561b32dfb589e44 show-in-show
 b55c45b190e1e6ee8d835dfd5195bf0a show-multiple-rules
-aea2428b79b881ff94e011e6c675958a show-nested-scopes
+a89c1d3483577aca0bd0d333e1b1b7da show-nested-scopes
 ea022abb81b6f73d2f3b8b6ddfe75263 show-recursive-identity
 2fe325ec188b55a7bf32e30579d874a4 show-recursive-multiple
 9c8ad161704647e8f5fa96b01df1874b show-rule-in-function
@@ -1790,12 +1790,12 @@ f078c93a784b4f04c6e7ccb37ba8b87d show-text-line-wrapping
 58f4a890f4845674ef534010750a7e79 show-text-outer-space
 fbbd8df55debb2825bd686fb1e21723a show-text-path-resolving
 bc06e32f647b8a6f2e1e8aa25fd73428 show-text-regex
-61932e55593ee7fa1746dbe5410a276e show-text-regex-case-insensitive
+353ebdb3465c071bff961ce243356fc1 show-text-regex-case-insensitive
 296103e0d6de4f17e691f7a21140b918 show-text-regex-character-class
 3ec4e6c66afa848b89d389f5eb11b56a show-text-regex-word-boundary
 5aee295d25f6271a3114b5a16ac93c60 show-text-smartquote
 5bc8d971c70cace2fc0dd2ad840bdd27 show-text-space-collapsing
-0d355d23766a23e48c841aea18ade552 show-text-style-boundary
+f2496a5e92018043fc6c26f45cb256a8 show-text-style-boundary
 bb26ccd98c0997376e22194b33369d52 show-text-styled-space
 50b53b00b6b4950593430d9b3997657f show-text-where-text-is-space
 47591310fe22ef60a62724d422a03ce5 show-text-within-par
@@ -1944,6 +1944,7 @@ b0fb439eb79cf0505049b96c8d755bd3 text-alternates-int
 e10b2dcea7ef5e3de54437c78ee6c4ee text-call-body
 890cce83a846b9edcb5e5543b6049cc7 text-chinese-basic
 f664816b545a2c9550abf54795281144 text-cjk-latin-spacing
+0912a4e180c36f200107add8bb09e6bc text-cjk-punct-compression-off
 5cf134a9ca20a4c5b14f96880b6f4183 text-colr-svg-glyphs-different-size
 77341ef837194f201531daa2c82e9e0f text-copy-paste-ligatures
 291dd68da3a3adfc441655da52d20881 text-edge
@@ -1953,6 +1954,7 @@ e01bad620533dd0a4e23fafd54ece18f text-features
 268b094cae60a0383cdee30890c54439 text-font-covers-numbers
 f8459e3a88487b40bddf398e749fab14 text-font-covers-repeat
 4ea3cbc0114c866814a6f29619a60018 text-font-covers-riffle
+25d490cb3c0fa2f5e16914d1bc872ca2 text-font-family-weight
 4f9d7579087b7f59afaca812459e909a text-font-just-a-space
 217130b2497a306a2a41b5adef5868e1 text-font-properties
 78f77e2ee4b1330dd98371667eb03338 text-font-variable-and-static

@@ -233,8 +233,17 @@ impl ShapedGlyph {
         style: CjkPunctStyle,
         limits: &JustificationLimits,
         stretchable: bool,
+        compress_punct: bool,
     ) -> Adjustability {
         let width = self.x_advance;
+
+        // With punctuation compression turned off, CJK punctuation keeps its
+        // full width everywhere. All compression (in justification, between
+        // adjacent marks and at line edges) draws on the shrinkability set
+        // here, so leaving it at zero is enough.
+        if !compress_punct && self.is_cjk_punctuation() {
+            return Adjustability::default();
+        }
 
         // Do not ever shrink away more than three quarters of the glyph. As the
         // width approaches zero, justification gets increasingly expensive and
@@ -492,11 +501,12 @@ impl<'a> ShapedText<'a> {
             let world = engine.world;
             let variations = self.styles.get_cloned(TextElem::variations);
             if let Some(font) = families(self.styles).find_map(|family| {
+                let variant = family.variant(self.variant);
                 world
                     .book()
-                    .select(family.as_str(), self.variant)
+                    .select(family.as_str(), variant)
                     .and_then(|id| world.font(id))
-                    .map(|font| font.instantiate(self.variant, size, &variations))
+                    .map(|font| font.instantiate(variant, size, &variations))
             }) {
                 expand(&font, TextEdgeBounds::Zero);
             }
@@ -597,7 +607,7 @@ impl<'a> ShapedText<'a> {
         };
         let mut chain = families(base.styles)
             .filter(|family| family.covers().is_none_or(|c| c.is_match("-")))
-            .map(|family| book.select(family.as_str(), base.variant))
+            .map(|family| book.select(family.as_str(), family.variant(base.variant)))
             .chain(fallback_func.iter().map(|f| f()))
             .flatten();
 
@@ -917,10 +927,11 @@ where
     let mut selection = None;
     let mut covers = None;
     for family in families.by_ref() {
+        let variant = family.variant(ctx.variant());
         selection = book
-            .select(family.as_str(), ctx.variant())
+            .select(family.as_str(), variant)
             .and_then(|id| world.font(id))
-            .map(|font| font.instantiate(ctx.variant(), ctx.size(), ctx.variations()))
+            .map(|font| font.instantiate(variant, ctx.size(), ctx.variations()))
             .filter(|font| !ctx.used().contains(font));
         if selection.is_some() {
             covers = family.covers();
@@ -1312,6 +1323,7 @@ fn apply_tracking(ctx: &mut ShapingContext) {
 fn calculate_adjustability(ctx: &mut ShapingContext, lang: Lang, region: Option<Region>) {
     let style = cjk_punct_style(lang, region);
     let limits = ctx.styles.get(ParElem::justification_limits);
+    let compress_punct = ctx.styles.get(TextElem::cjk_punct_compression);
 
     let mut glyphs = ctx.glyphs.iter_mut().peekable();
     while let Some(glyph) = glyphs.next() {
@@ -1320,7 +1332,8 @@ fn calculate_adjustability(ctx: &mut ShapingContext, lang: Lang, region: Option<
         let stretchable =
             glyphs.peek().is_none_or(|next| glyph.range.start != next.range.start);
 
-        glyph.adjustability = glyph.base_adjustability(style, &limits, stretchable);
+        glyph.adjustability =
+            glyph.base_adjustability(style, &limits, stretchable, compress_punct);
     }
 
     let mut glyphs = ctx.glyphs.iter_mut().peekable();
