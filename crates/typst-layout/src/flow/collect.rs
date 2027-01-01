@@ -13,17 +13,17 @@ use typst_library::introspection::{
 };
 use typst_library::layout::{
     Abs, AlignElem, Alignment, Axes, BlockElem, ColbreakElem, FixedAlignment, FlushElem,
-    Fr, Fragment, Frame, FrameParent, Inherit, PagebreakElem, PlaceElem, PlacementScope,
-    Ratio, Region, Regions, Rel, Size, Sizing, Spacing, VElem,
+    Fr, Fragment, Frame, FrameParent, HAlignment, Inherit, PagebreakElem, PlaceElem,
+    PlacementScope, Point, Ratio, Region, Regions, Rel, Size, Sizing, Spacing, VElem,
 };
 use typst_library::model::ParElem;
 use typst_library::routines::Pair;
 use typst_library::text::TextElem;
 use typst_library::{Library, World};
-use typst_utils::{LazyHash, Protected, SliceExt};
+use typst_utils::{LazyHash, Numeric, Protected, SliceExt};
 
 use super::{FlowMode, layout_multi_block, layout_single_block};
-use crate::inline::ParSituation;
+use crate::inline::{Cutout, ParSituation};
 use crate::modifiers::layout_and_modify;
 
 /// Collects all elements of the flow into prepared children. These are much
@@ -46,6 +46,7 @@ pub fn collect<'a>(
         expand,
         output: Vec::with_capacity(children.len()),
         par_situation: ParSituation::First,
+        beside: None,
     }
     .run(children, mode)
 }
@@ -59,7 +60,29 @@ struct Collector<'a, 'x, 'y> {
     locator: SplitLocator<'a>,
     output: Vec<Child<'a>>,
     par_situation: ParSituation,
+    /// An element at the side of the column that text is still flowing around.
+    beside: Option<Beside>,
 }
+
+/// An element at the left or right of a column with text flowing around it.
+struct Beside {
+    /// The element itself, until the first line next to it has taken it along.
+    frame: Option<Frame>,
+    /// How much narrower lines next to it are.
+    room: Abs,
+    /// Whether it is at the left instead of the right.
+    left: bool,
+    /// How much of its height doesn't have text next to it yet.
+    height: Abs,
+}
+
+/// Text only flows around an element if it has at least this share of the
+/// column for itself.
+const LEAST_TEXT: f64 = 0.3;
+
+/// How often a paragraph is laid out at most to find out how many of its lines
+/// are next to an element.
+const MOST_ATTEMPTS: usize = 4;
 
 impl<'a> Collector<'a, '_, '_> {
     /// Perform the collection.
@@ -96,17 +119,20 @@ impl<'a> Collector<'a, '_, '_> {
             if let Some(elem) = child.to_packed::<TagElem>() {
                 self.output.push(Child::Tag(&elem.tag));
             } else if let Some(elem) = child.to_packed::<VElem>() {
+                self.clear();
                 self.v(elem, styles);
             } else if let Some(elem) = child.to_packed::<ParElem>() {
                 self.par(elem, styles)?;
             } else if let Some(elem) = child.to_packed::<BlockElem>() {
                 let alone = children.len() == 1;
+                self.clear();
                 self.block(elem, styles, alone);
             } else if let Some(elem) = child.to_packed::<PlaceElem>() {
                 self.place(elem, styles)?;
             } else if child.is::<FlushElem>() {
                 self.output.push(Child::Flush);
             } else if let Some(elem) = child.to_packed::<ColbreakElem>() {
+                self.clear();
                 self.output.push(Child::Break(elem.weak.get(styles)));
                 self.par_situation = ParSituation::First;
             } else if child.is::<PagebreakElem>() {
@@ -122,6 +148,8 @@ impl<'a> Collector<'a, '_, '_> {
                 ));
             }
         }
+        // Anything after this container is below the element.
+        self.clear();
         Ok(())
     }
 
@@ -142,7 +170,7 @@ impl<'a> Collector<'a, '_, '_> {
         .into_frames();
 
         let leading = styles.resolve(ParElem::leading);
-        self.lines(lines, leading, styles);
+        self.lines(lines, leading, styles, Abs::zero());
 
         Ok(())
     }
@@ -164,23 +192,76 @@ impl<'a> Collector<'a, '_, '_> {
         elem: &'a Packed<ParElem>,
         styles: StyleChain<'a>,
     ) -> SourceResult<()> {
-        let lines = crate::inline::layout_par(
-            elem,
-            self.engine,
-            self.locator.next(&elem.span()),
-            styles,
-            self.base,
-            self.expand,
-            self.par_situation,
-        )?
-        .into_frames();
-
         let spacing = elem.spacing.resolve(styles);
         let leading = elem.leading.resolve(styles);
 
+        let locator = self.locator.next(&elem.span());
+        let mut layout = |cutout: Cutout| {
+            crate::inline::layout_par(
+                elem,
+                self.engine,
+                locator.relayout(),
+                styles,
+                self.base,
+                self.expand,
+                self.par_situation,
+                cutout,
+            )
+            .map(Fragment::into_frames)
+        };
+
+        let Some(mut beside) = self.beside.take() else {
+            let lines = layout(Cutout::default())?;
+            self.output.push(Child::Rel(spacing.into(), 4));
+            self.lines(lines, leading, styles, Abs::zero());
+            self.output.push(Child::Rel(spacing.into(), 4));
+            self.par_situation = ParSituation::Consecutive;
+            return Ok(());
+        };
+
+        // The space between this paragraph and the previous one is next to the
+        // element, too.
+        if beside.frame.is_none() {
+            beside.height -= spacing;
+        }
+
+        // How many lines are next to the element depends on their heights, and
+        // these are only known once the lines are laid out.
+        let mut rows = usize::MAX;
+        let mut lines = Vec::new();
+        for _ in 0..MOST_ATTEMPTS {
+            let (width, left) = (beside.room, beside.left);
+            lines = layout(Cutout { rows, width, left })?;
+            let needed = rows_within(&lines, leading, beside.height);
+            if needed == rows || (needed >= lines.len() && rows >= lines.len()) {
+                break;
+            }
+            rows = needed;
+        }
+
+        // The first line takes the element along, so that they never end up in
+        // different columns. All lines next to it should fit, too.
+        let mut need = Abs::zero();
+        if let Some(first) = lines.first_mut()
+            && let Some(frame) = beside.frame.take()
+        {
+            let pitch = first.height() + leading;
+            let rows =
+                if pitch > Abs::zero() { (beside.height / pitch).ceil() } else { 0.0 };
+            need = frame.height().max(rows * pitch - leading);
+            let x = if beside.left { Abs::zero() } else { first.width() - frame.width() };
+            first.push_frame(Point::with_x(x), frame);
+        }
+
+        let gaps = leading * lines.len().saturating_sub(1) as f64;
+        beside.height -= lines.iter().map(Frame::height).sum::<Abs>() + gaps;
+        if beside.height > Abs::zero() {
+            self.beside = Some(beside);
+        }
+
         self.output.push(Child::Rel(spacing.into(), 4));
 
-        self.lines(lines, leading, styles);
+        self.lines(lines, leading, styles, need);
 
         self.output.push(Child::Rel(spacing.into(), 4));
         self.par_situation = ParSituation::Consecutive;
@@ -188,8 +269,34 @@ impl<'a> Collector<'a, '_, '_> {
         Ok(())
     }
 
-    /// Collect laid-out lines.
-    fn lines(&mut self, lines: Vec<Frame>, leading: Abs, styles: StyleChain<'a>) {
+    /// Makes sure that what follows is below an element that text is flowing
+    /// around.
+    fn clear(&mut self) {
+        let Some(beside) = self.beside.take() else { return };
+        match beside.frame {
+            // There was no text that could have flown around it.
+            Some(frame) => {
+                let width = self.base.x.max(frame.width());
+                let mut line = Frame::soft(Size::new(width, frame.height()));
+                let x = if beside.left { Abs::zero() } else { width - frame.width() };
+                line.push_frame(Point::with_x(x), frame);
+                let (align, need) = (Axes::splat(FixedAlignment::Start), line.height());
+                let line = LineChild { frame: line, align, need };
+                self.output.push(Child::Line(self.boxed(line)));
+            }
+            None => self.output.push(Child::Rel(beside.height.into(), 0)),
+        }
+    }
+
+    /// Collect laid-out lines. There must be at least `least` space for the
+    /// first one and what comes with it.
+    fn lines(
+        &mut self,
+        lines: Vec<Frame>,
+        leading: Abs,
+        styles: StyleChain<'a>,
+        least: Abs,
+    ) {
         let align = styles.resolve(AlignElem::alignment);
         let costs = styles.get(TextElem::costs);
 
@@ -227,6 +334,7 @@ impl<'a> Collector<'a, '_, '_> {
             } else {
                 frame.height()
             };
+            let need = if i == 0 { need.max(least) } else { need };
 
             self.output
                 .push(Child::Line(self.boxed(LineChild { frame, align, need })));
@@ -303,7 +411,19 @@ impl<'a> Collector<'a, '_, '_> {
         match (float, align_y) {
             // Spans the columns at its position in the flow.
             (true, Smart::Custom(Some(FixedAlignment::Center)))
-                if scope == PlacementScope::Parent => {}
+                if scope == PlacementScope::Parent =>
+            {
+                self.clear();
+            }
+            // Text flows around it.
+            (true, Smart::Custom(None))
+                if scope == PlacementScope::Column
+                    && let Smart::Custom(Alignment::H(
+                        side @ (HAlignment::Left | HAlignment::Right),
+                    )) = alignment =>
+            {
+                return self.beside(elem, styles, side);
+            }
             (true, Smart::Custom(None | Some(FixedAlignment::Center))) => bail!(
                 elem.span(),
                 "vertical floating placement must be `auto`, `top`, or `bottom`"
@@ -337,9 +457,39 @@ impl<'a> Collector<'a, '_, '_> {
             elem,
             styles,
             locator,
-            alignment,
             cell: CachedCell::new(),
         })));
+
+        Ok(())
+    }
+
+    /// Lays out an element at the side of the column. The paragraphs that follow
+    /// make room for it.
+    fn beside(
+        &mut self,
+        elem: &'a Packed<PlaceElem>,
+        styles: StyleChain<'a>,
+        side: HAlignment,
+    ) -> SourceResult<()> {
+        self.clear();
+
+        let locator = self.locator.next(&elem.span());
+        let base = Size::new(self.base.x, Abs::inf());
+        let frame = layout_placed(elem, self.engine, locator, styles, base)?;
+        let clearance = elem.clearance.resolve(styles);
+        let room = frame.width() + clearance;
+        let height = frame.height();
+        self.beside = Some(Beside {
+            frame: Some(frame),
+            room,
+            left: side == HAlignment::Left,
+            height,
+        });
+
+        // Too wide for text next to it.
+        if !self.base.x.is_finite() || self.base.x - room < self.base.x * LEAST_TEXT {
+            self.clear();
+        }
 
         Ok(())
     }
@@ -349,6 +499,39 @@ impl<'a> Collector<'a, '_, '_> {
     fn boxed<T>(&self, value: T) -> BumpBox<'a, T> {
         BumpBox::new_in(value, self.bump)
     }
+}
+
+/// How many of the lines start within the given height.
+fn rows_within(lines: &[Frame], leading: Abs, height: Abs) -> usize {
+    let mut top = Abs::zero();
+    lines
+        .iter()
+        .take_while(|line| {
+            let within = !top.fits(height);
+            top += line.height() + leading;
+            within
+        })
+        .count()
+}
+
+/// Lays out the contents of a floating element.
+fn layout_placed(
+    elem: &Packed<PlaceElem>,
+    engine: &mut Engine,
+    locator: Locator,
+    styles: StyleChain,
+    base: Size,
+) -> SourceResult<Frame> {
+    let align = elem.alignment.get(styles).unwrap_or_else(|| Alignment::CENTER);
+    let aligned = AlignElem::alignment.set(align).wrap();
+    let mut frame = layout_and_modify(styles.chain(&aligned), |styles| {
+        let region = Region::new(base, Axes::splat(false));
+        crate::layout_frame(engine, &elem.body, locator, styles, region)
+    })?;
+    if elem.float.get(styles) {
+        frame.set_parent(FrameParent::new(elem.location().unwrap(), Inherit::Yes));
+    }
+    Ok(frame)
 }
 
 /// A prepared child in flow layout.
@@ -640,7 +823,6 @@ pub struct PlacedChild<'a> {
     elem: &'a Packed<PlaceElem>,
     styles: StyleChain<'a>,
     locator: Locator<'a>,
-    alignment: Smart<Alignment>,
     cell: CachedCell<SourceResult<Frame>>,
 }
 
@@ -648,28 +830,7 @@ impl PlacedChild<'_> {
     /// Build the child's frame given the region's base size.
     pub fn layout(&self, engine: &mut Engine, base: Size) -> SourceResult<Frame> {
         self.cell.get_or_init(base, |base| {
-            let align = self.alignment.unwrap_or_else(|| Alignment::CENTER);
-            let aligned = AlignElem::alignment.set(align).wrap();
-            let styles = self.styles.chain(&aligned);
-
-            let mut frame = layout_and_modify(styles, |styles| {
-                crate::layout_frame(
-                    engine,
-                    &self.elem.body,
-                    self.locator.relayout(),
-                    styles,
-                    Region::new(base, Axes::splat(false)),
-                )
-            })?;
-
-            if self.float {
-                frame.set_parent(FrameParent::new(
-                    self.elem.location().unwrap(),
-                    Inherit::Yes,
-                ));
-            }
-
-            Ok(frame)
+            layout_placed(self.elem, engine, self.locator.relayout(), self.styles, base)
         })
     }
 

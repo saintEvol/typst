@@ -659,10 +659,6 @@ A
 // Error: 2-27 vertical floating placement must be `auto`, `top`, or `bottom`
 #place(float: true)[Hello]
 
---- place-float-right paged ---
-// Error: 2-34 vertical floating placement must be `auto`, `top`, or `bottom`
-#place(right, float: true)[Hello]
-
 --- place-flush paged ---
 #set page(height: 120pt)
 #let floater(align, height) = place(
@@ -729,3 +725,79 @@ Paragraph after place.
 #place(auto, float: true, block(height: 100%, width: 100%, fill: aqua))
 #place(auto, float: true, block(height: 100%, width: 100%, fill: red))
 #lines(7)
+
+--- place-float-beside paged ---
+// Text flows around an element at the side, over several paragraphs.
+#set page(width: 140pt, height: auto)
+#set par(justify: true, spacing: 0.65em)
+#set text(8pt)
+#let side(where) = place(where, float: true, clearance: 6pt, rect(width: 44pt, height: 48pt, fill: aqua))
+#side(right)
+#lorem(11)
+
+#lorem(22)
+
+#side(left)
+#lorem(30)
+
+--- place-float-beside-first-line-indent paged ---
+// Each paragraph keeps its first-line indent.
+#set page(width: 140pt, height: auto)
+#set par(first-line-indent: (amount: 1em, all: true), spacing: 0.65em)
+#set text(8pt)
+#place(left, float: true, clearance: 6pt, rect(width: 40pt, height: 40pt, fill: aqua))
+#lorem(7)
+
+#lorem(18)
+
+--- place-float-beside-clear paged ---
+// Anything but a paragraph goes below the element.
+#set page(width: 140pt, height: auto)
+#set text(8pt)
+#place(right, float: true, clearance: 6pt, rect(width: 44pt, height: 48pt, fill: aqua))
+#lorem(6)
+
+= Heading
+#lorem(8)
+
+#place(left, float: true, rect(width: 44pt, height: 30pt, fill: lime))
+#block(width: 100%, fill: silver)[Block]
+
+--- place-float-beside-column-break paged ---
+// The element and the lines next to it never end up in different columns.
+#set page(width: 220pt, height: 90pt, columns: 2, margin: 8pt)
+#set columns(gutter: 8pt)
+#set text(8pt)
+#lorem(16)
+
+#place(right, float: true, clearance: 4pt, rect(width: 40pt, height: 46pt, fill: aqua))
+#lorem(22)
+
+--- place-float-beside-too-wide paged ---
+// If there is too little room next to it, no text flows around the element.
+#set page(width: 100pt, height: auto, margin: 10pt)
+#set text(8pt)
+#place(right, float: true, clearance: 6pt, rect(width: 60pt, height: 20pt, fill: aqua))
+#lorem(6)
+
+--- place-float-beside-ragged paged ---
+// Works with simple line breaks, equations, and links.
+#set page(width: 140pt, height: auto)
+#set par(justify: false)
+#set text(8pt)
+#place(left, float: true, clearance: 6pt, rect(width: 40pt, height: 40pt, fill: aqua))
+Some #link("https://typst.app/")[linked text that is long enough to span two
+lines], an equation $a^2 + b^2 = c^2$ and a few more words until the lines are
+below the element and have their full width again.
+
+--- place-float-beside-introspection paged ---
+// The placed content can be found where it is.
+#set page(width: 140pt, height: 200pt, margin: 10pt)
+#set text(8pt)
+#place(right, float: true, clearance: 6pt, box(width: 40pt, height: 40pt)[#metadata("x") <it>])
+#lorem(20)
+#context test(locate(<it>).position().x, 90pt)
+
+--- place-float-beside-center paged ---
+// Error: 2-46 vertical floating placement must be `auto`, `top`, or `bottom`
+#place(center, float: true, rect(width: 1pt))

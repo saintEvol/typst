@@ -167,7 +167,7 @@ pub fn linebreak<'a>(
 fn linebreak_simple<'a>(
     engine: &Engine,
     p: &'a Preparation<'a>,
-    width: Abs,
+    full: Abs,
 ) -> Vec<Line<'a>> {
     let mut lines = Vec::with_capacity(16);
     let mut start = 0;
@@ -176,6 +176,7 @@ fn linebreak_simple<'a>(
     breakpoints(p, |end, breakpoint| {
         // Compute the line and its size.
         let mut attempt = line(engine, p, start..end, breakpoint, lines.last());
+        let mut width = full - p.config.cutout.at(lines.len());
 
         // If the line doesn't fit anymore, we push the last fitting attempt
         // into the stack and rebuild the line from the attempt's end. The
@@ -185,6 +186,7 @@ fn linebreak_simple<'a>(
         {
             lines.push(last_attempt);
             start = last_end;
+            width = full - p.config.cutout.at(lines.len());
             attempt = line(engine, p, start..end, breakpoint, lines.last());
         }
 
@@ -234,7 +236,14 @@ fn linebreak_optimized<'a>(
     // Determines the exact costs of a likely good layout through Knuth-Plass
     // with approximate metrics. We can use this cost as an upper bound to prune
     // the search space in our proper optimization pass below.
-    let upper_bound = linebreak_optimized_approximate(engine, p, width, &metrics);
+    //
+    // The approximation assumes that all lines are equally wide, so next to a
+    // cutout, its cost doesn't bound anything.
+    let upper_bound = if p.config.cutout.rows > 0 {
+        Cost::INFINITY
+    } else {
+        linebreak_optimized_approximate(engine, p, width, &metrics)
+    };
 
     // Using the upper bound, perform exact optimized linebreaking.
     linebreak_optimized_bounded(engine, p, width, &metrics, upper_bound)
@@ -256,10 +265,18 @@ fn linebreak_optimized_bounded<'a>(
         total: Cost,
         line: Line<'a>,
         end: usize,
+        /// The number of lines up to and including this one.
+        rows: usize,
     }
 
     // Dynamic programming table.
-    let mut table = vec![Entry { pred: 0, total: 0.0, line: Line::empty(), end: 0 }];
+    let mut table = vec![Entry {
+        pred: 0,
+        total: 0.0,
+        line: Line::empty(),
+        end: 0,
+        rows: 0,
+    }];
 
     let mut active = 0;
     let mut prev_end = 0;
@@ -290,7 +307,7 @@ fn linebreak_optimized_bounded<'a>(
             let (line_ratio, line_cost) = ratio_and_cost(
                 p,
                 metrics,
-                width,
+                width - p.config.cutout.at(pred.rows),
                 &pred.line,
                 &attempt,
                 breakpoint,
@@ -320,7 +337,11 @@ fn linebreak_optimized_bounded<'a>(
             // exceeding `bound`. There is one exception: When the line has
             // negative spacing, we can't know for sure, so we don't assign the
             // lower bound in that case.
+            //
+            // Next to a cutout, lines differ in width, so a line that is
+            // underfull in one place may be fine in another.
             if line_ratio > 0.0
+                && p.config.cutout.rows == 0
                 && line_lower_bound.is_none()
                 && !attempt.has_negative_width_items()
             {
@@ -335,7 +356,13 @@ fn linebreak_optimized_bounded<'a>(
 
             // If this attempt is better than what we had before, take it!
             if best.as_ref().is_none_or(|best| best.total >= total) {
-                best = Some(Entry { pred: pred_index, total, line: attempt, end });
+                best = Some(Entry {
+                    pred: pred_index,
+                    total,
+                    line: attempt,
+                    end,
+                    rows: pred.rows + 1,
+                });
             }
         }
 

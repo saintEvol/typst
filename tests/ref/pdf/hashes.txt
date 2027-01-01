@@ -1590,6 +1590,13 @@ df3ba77e21a8209c2726abcf9f77f54d place-basic
 acd368e14846d28b8345cdecc558a815 place-bottom-in-box
 dd4acb4f74fefa2edb9c026424efbbb5 place-bottom-right-in-box
 275147e8f3e4439fc40f1fcd89ee6dec place-float-align-auto
+7adb65433e5ed1ff73983763720e1e29 place-float-beside
+c8acb4b6abb8d7e868bf0a02044c8f86 place-float-beside-clear
+8e15e980f0a67a0bda98a0a776db9cc0 place-float-beside-column-break
+395b921975128b61f25d06d66d64fa28 place-float-beside-first-line-indent
+f59596f78060302eb2c3b2cb6ae0fdb5 place-float-beside-introspection
+ad86f92f46b9b34750afedf83626dd12 place-float-beside-ragged
+a553ad4407d09bd7771b004a778bb284 place-float-beside-too-wide
 2b160cfb093a1bff2c53b7503cab9987 place-float-block-backlog
 ceb8b62930098fae55a50051f5c6cf06 place-float-clearance-empty
 aa6db88bda1ff572007289ac057ecded place-float-column-align-auto

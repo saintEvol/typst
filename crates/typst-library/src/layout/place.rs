@@ -83,7 +83,10 @@ pub struct PlaceElem {
     ///   position in the flow: The content before it is distributed evenly
     ///   across the columns above it and the content after it continues in
     ///   columns below it. If it doesn't fit into the page, it moves to the top
-    ///   of the next page.
+    ///   of the next page. In the column scope, it can also be just `{left}` or
+    ///   `{right}`. Then, the element stays at its position in the flow and the
+    ///   paragraphs that follow make room for it. Anything else that follows
+    ///   goes below it. If it leaves too little room, no text flows around it.
     ///
     /// When `float` is `{false}` and no vertical alignment is specified, the
     /// content is placed at the current position on the vertical axis.

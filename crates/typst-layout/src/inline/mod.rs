@@ -44,6 +44,7 @@ use self::shaping::{ShapedGlyph, ShapedText, cjk_punct_style, shape_range};
 type Range = std::ops::Range<usize>;
 
 /// Layouts the paragraph.
+#[expect(clippy::too_many_arguments)]
 pub fn layout_par(
     elem: &Packed<ParElem>,
     engine: &mut Engine,
@@ -52,6 +53,7 @@ pub fn layout_par(
     region: Size,
     expand: bool,
     situation: ParSituation,
+    cutout: Cutout,
 ) -> SourceResult<Fragment> {
     layout_par_impl(
         elem,
@@ -65,7 +67,7 @@ pub fn layout_par(
         styles,
         region,
         expand,
-        situation,
+        (situation, cutout),
     )
 }
 
@@ -84,8 +86,10 @@ fn layout_par_impl(
     styles: StyleChain,
     region: Size,
     expand: bool,
-    situation: ParSituation,
+    // Memoized functions can only have so many parameters.
+    state: (ParSituation, Cutout),
 ) -> SourceResult<Fragment> {
+    let (situation, cutout) = state;
     let introspector = Protected::from_raw(introspector);
     let link = LocatorLink::new(locator);
     let mut locator = Locator::link(&link).split();
@@ -121,6 +125,7 @@ fn layout_par_impl(
             linebreaks: elem.linebreaks.get(styles),
             first_line_indent: elem.first_line_indent.get(styles),
             hanging_indent: elem.hanging_indent.resolve(styles),
+            cutout,
         },
     )
 }
@@ -147,6 +152,7 @@ pub fn layout_inline<'a>(
             linebreaks: shared.get(ParElem::linebreaks),
             first_line_indent: shared.get(ParElem::first_line_indent),
             hanging_indent: shared.resolve(ParElem::hanging_indent),
+            cutout: Cutout::default(),
         },
     )
 }
@@ -224,6 +230,7 @@ fn configuration(
         } else {
             Abs::zero()
         },
+        cutout: base.cutout,
         numbering_marker: shared.get_cloned(ParLine::numbering).map(|numbering| {
             Packed::new(ParLineMarker::new(
                 numbering,
@@ -271,6 +278,25 @@ struct ConfigBase {
     linebreaks: Smart<Linebreaks>,
     first_line_indent: FirstLineIndent,
     hanging_indent: Abs,
+    cutout: Cutout,
+}
+
+/// Room that the first lines of a paragraph make for something at their side.
+#[derive(Debug, Default, Copy, Clone, Eq, PartialEq, Hash)]
+pub struct Cutout {
+    /// How many lines make room.
+    pub rows: usize,
+    /// How much narrower these lines are.
+    pub width: Abs,
+    /// Whether the room is at the left of the lines instead of the right.
+    pub left: bool,
+}
+
+impl Cutout {
+    /// How much narrower the line with the given index is.
+    fn at(&self, row: usize) -> Abs {
+        if row < self.rows { self.width } else { Abs::zero() }
+    }
 }
 
 /// Shared configuration for the whole inline layout.
@@ -285,6 +311,8 @@ struct Config {
     first_line_indent: Abs,
     /// The indent that all but the first line of a paragraph should have.
     hanging_indent: Abs,
+    /// Room made by the first lines of the paragraph.
+    cutout: Cutout,
     /// Configuration for line numbering.
     numbering_marker: Option<Packed<ParLineMarker>>,
     /// The resolved horizontal alignment.
